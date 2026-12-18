@@ -16,4 +16,6 @@
 .invite-bar{display:flex;gap:8px;padding:8px 10px;background:#111b21}.invite-bar input{flex:1;padding:10px;border-radius:20px;border:none;background:#202c33;color:#fff}.invite-bar button{background:#075e54;color:#fff;border:none;padding:10px 16px;border-radius:20px}
 a{color:#00a884}.sub{opacity:.7}.mic{background:#00a884;border:none;width:48px;height:48px;border-radius:50%;font-size:22px;cursor:pointer}
 audio{width:220px;margin-top:6px}
-#typing{min-height:16px}
+#typing{min-height:16px}.search-box{padding:10px;background:#111b21}.search-box input{width:100%;padding:12px;border-radius:20px;border:none;background:#202c33;color:#fff;outline:none}
+.badge{color:#00a884;font-size:10px}
+.group-row:hover{background:#202c33}
