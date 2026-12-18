@@ -1,6 +1,75 @@
 <!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/static/style.css"></head>
-<body class="chat-body"><div class="wa-header chat-header"><a href="/dashboard">←</a><div class="avatar">{{g.name[0]}}</div><div><b>{{g.name}}</b><br><small>{{g.members|join('، ')}}</small></div></div>
-<div class="messages">{% for m in g.messages %}<div class="bubble {% if m.user==me %}mine{% else %}theirs{% endif %}"><b>{{m.user}}</b><br>{{m.text}}<span class="time">{{m.time}} ✓✓</span></div>{% endfor %}</div>
-<form method="post" class="send-bar"><input name="msg" placeholder="اكتب رسالة..." required><button>➤</button></form>
-<form method="post" class="invite-bar"><input name="invite_id" placeholder="دعوة بـ ID مثل #X7K9P2" required><button>دعوة</button></form>
+<body class="chat-body">
+<div class="wa-header chat-header">
+<a href="/dashboard" class="back">←</a>
+<div class="avatar">{{g.name[0]}}</div>
+<div style="flex:1"><b>{{g.name}}</b><br><small id="status">{{g.members|join('، ')}}</small><div id="typing" style="color:#00ff88;font-size:12px"></div></div>
+</div>
+
+<div class="messages" id="messages"></div>
+
+<div class="send-bar">
+<button id="micBtn" class="mic">🎤</button>
+<input id="msgInput" placeholder="اكتب رسالة..." autocomplete="off">
+<button id="sendBtn">➤</button>
+</div>
+
+<div class="invite-bar">
+<input id="inviteInput" placeholder="دعوة بـ ID مثل #X7K9P2">
+<button onclick="invite()">دعوة</button>
+</div>
+
+<script>
+const gid="{{gid}}", me="{{me}}";
+let mediaRecorder, chunks=[];
+
+// 1. تحديث تلقائي كل 2 ثانية - بدون تحديث الصفحة
+async function load(){
+  let r=await fetch(`/api/messages/${gid}`); let d=await r.json();
+  let box=document.getElementById("messages");
+  box.innerHTML=d.messages.map(m=>{
+    let cls=m.user==me?"mine":"theirs";
+    if(m.type=="voice") return `<div class="bubble ${cls}"><b>${m.user}</b><br><audio controls src="${m.text}"></audio><span class="time">${m.time} ✓✓</span></div>`;
+    return `<div class="bubble ${cls}"><b>${m.user}</b><br>${m.text}<span class="time">${m.time} ✓✓</span></div>`;
+  }).join("");
+  box.scrollTop=box.scrollHeight;
+  // 2. يكتب الآن...
+  document.getElementById("typing").innerText=d.typing.length? d.typing.join("، ")+" يكتب الآن... ✍️" : "";
+}
+setInterval(load,2000); load();
+
+async function send(){
+  let v=document.getElementById("msgInput").value; if(!v) return;
+  await fetch(`/api/send/${gid}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({msg:v})});
+  document.getElementById("msgInput").value=""; load();
+}
+document.getElementById("sendBtn").onclick=send;
+document.getElementById("msgInput").onkeydown=e=>{
+  if(e.key=="Enter") send();
+  fetch(`/api/typing/${gid}`,{method:"POST"}); // 2. ارسل اني اكتب
+};
+
+async function invite(){
+  let id=document.getElementById("inviteInput").value;
+  let r=await fetch(`/api/invite/${gid}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
+  let d=await r.json(); alert(d.ok?"تمت الدعوة ✅":"ID غلط"); load();
+}
+
+// 3. تسجيل صوتي
+document.getElementById("micBtn").onclick=async ()=>{
+  if(!mediaRecorder){
+    let stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    mediaRecorder=new MediaRecorder(stream);
+    mediaRecorder.ondataavailable=e=>chunks.push(e.data);
+    mediaRecorder.onstop=async ()=>{
+      let blob=new Blob(chunks,{type:"audio/webm"}); chunks=[];
+      let reader=new FileReader(); reader.readAsDataURL(blob);
+      reader.onload=async ()=>{ await fetch(`/api/send/${gid}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({voice:reader.result})}); load(); };
+    };
+    mediaRecorder.start(); document.getElementById("micBtn").innerText="⏹️ اضغط للايقاف"; document.getElementById("micBtn").style.background="red";
+  } else {
+    mediaRecorder.stop(); mediaRecorder=null; document.getElementById("micBtn").innerText="🎤"; document.getElementById("micBtn").style.background="#00a884";
+  }
+};
+</script>
 </body></html>
