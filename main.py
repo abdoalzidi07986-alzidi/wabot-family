@@ -7,7 +7,7 @@ app.secret_key = "family-chat-2026-clean"
 users = {}
 groups = {}
 typing_status = {}
-sites = {}  # هنا بنحفظ المواقع اللي يسويها البوت
+sites = {}
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 
 def call_gemini(prompt, want_html=False):
@@ -17,7 +17,7 @@ def call_gemini(prompt, want_html=False):
     for model in models:
         try:
             if want_html:
-                full_prompt = f"سوي موقع HTML كامل في ملف واحد، مع CSS و JavaScript داخل نفس الملف، جميل وعصري وبالعربي و RTL. لا تكتب أي شرح، اكتب كود HTML فقط، بدون ```. الموضوع: {prompt}"
+                full_prompt = f"سوي موقع HTML كامل في ملف واحد، مع CSS و JavaScript داخل نفس الملف، جميل وعصري وبالعربي و RTL. لا تكتب أي شرح، اكتب كود HTML فقط، بدون ```. مهم جدا: الموضوع بالضبط هو: {prompt}. لا تغير الموضوع أبدا. اسم الموقع يجب أن يكون عن {prompt} فقط. كل المنتجات والصور والعناوين يجب أن تكون عن {prompt} فقط. استخدم صور من Unsplash مناسبة للموضوع."
             else:
                 full_prompt = f"انت بوت العائلة، تتكلم بالعامية العمانية، مرح. رد على هذا: {prompt}"
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_KEY}"
@@ -28,7 +28,6 @@ def call_gemini(prompt, want_html=False):
                     continue
                 return f"❌ خطأ: {data['error'].get('message')}"
             text = data["candidates"][0]["content"]["parts"][0]["text"]
-            # نظف الكود اذا Gemini حط ``` 
             text = text.replace("```html","").replace("```","").strip()
             return text
         except:
@@ -53,7 +52,6 @@ def bot_reply(text):
         return None
     if text.strip() in ["/مساعدة", "/help", "/مساعده"]:
         return fake_bot_help()
-    # /sawi الحين يسوي موقع حقيقي
     if text.startswith("/sawi") or text.startswith("/سوي"):
         topic = text.replace("/sawi","").replace("/سوي","").strip() or "موقع جميل"
         html_code = call_gemini(topic, want_html=True)
@@ -61,7 +59,6 @@ def bot_reply(text):
             return html_code
         site_id = "".join(random.choices(string.ascii_letters + string.digits, k=8))
         sites[site_id] = html_code
-        # الرابط الحقيقي لموقعك
         base = os.environ.get("RENDER_EXTERNAL_URL", "https://wabot-family.onrender.com")
         link = f"{base}/site/{site_id}"
         return f"🔥 تم! سويت لك موقع حقيقي عن: {topic}\n\nاضغط هنا عشان تفتحه:\n{link}\n\nاذا ما فتح، انسخ الرابط والصقه في المتصفح"
