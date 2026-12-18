@@ -1,0 +1,10 @@
+<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/static/style.css"><title>دخول</title></head>
+<body class="auth-body"><div class="auth-card">
+<h1>💬 دردشتي</h1><p class="sub">تطبيق العائلة الفخم</p>
+<form method="post">
+<input name="name" placeholder="اسمك" required>
+<input type="password" name="password" placeholder="كلمة السر" required>
+<button class="btn-green">{% if mode=='register' %}سجل حساب جديد{% else %}دخول{% endif %}</button>
+</form>
+{% if mode=='login' %}<a href="/register">ما عندك حساب؟ سجل جديد</a>{% else %}<a href="/login">عندك حساب؟ ادخل</a>{% endif %}
+</div></body></html>
