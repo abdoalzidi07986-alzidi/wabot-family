@@ -1,6 +1,15 @@
 <!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/static/style.css"></head>
-<body><div class="wa-header"><div><b>هلا {{me}} 👋</b><br><span>ID مالك: {{my_id}} - انسخه وارسله للي يدعوك</span></div><a href="/logout" class="logout">خروج</a></div>
-<div class="container"><h3>مجموعاتك</h3>
-{% for gid,g in groups %}<a href="/group/{{gid}}" class="group-row"><div class="avatar">{{g.name[0]}}</div><div><b>{{g.name}}</b><br><small>{{g.members|length}} عضو</small></div></a>{% else %}<p>ما عندك مجموعات بعد، سوي وحدة تحت 👇</p>{% endfor %}
-<form action="/create_group" method="post" class="create-box"><input name="gname" placeholder="اسم المجموعة الجديدة" required><button class="btn-green">+ انشاء مجموعة</button></form>
+<body>
+<div class="wa-header"><div><b style="font-size:20px">💬 دردشتي</b><br><small>هلا {{me}} 👋</small></div><a href="/logout" class="logout">خروج</a></div>
+<div class="search-box"><input placeholder="🔍 ابحث عن محادثة..."></div>
+<div class="container">
+{% for gid,g,last,last_user in groups %}
+<a href="/group/{{gid}}" class="group-row">
+<div class="avatar" style="background:{{ ['#00a884','#7f3dff','#ff6b6b','#ff9f43','#2bcbba'][loop.index0 % 5] }}">{{g.name[0]}}</div>
+<div style="flex:1"><b>{{g.name}}</b><br><small style="color:#8696a0">{{last_user}}: {{last[:40]}}</small></div>
+<div style="text-align:left"><small style="color:#00a884">الآن</small><br><span class="badge">●</span></div>
+</a>
+{% else %}<p style="text-align:center;opacity:.6">ما عندك محادثات بعد<br>سوي مجموعة تحت 👇</p>{% endfor %}
+<form action="/create_group" method="post" class="create-box"><input name="gname" placeholder="اسم المجموعة الجديدة..." required><button class="btn-green">+ جديد</button></form>
+<p style="text-align:center;opacity:.5;font-size:12px">الاعضاء المسجلين: {{all_users|join('، ')}}</p>
 </div></body></html>
