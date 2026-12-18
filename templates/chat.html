@@ -3,10 +3,14 @@
 <title>{{ g.name }}</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#0b141a;color:#e9edef}
-header{background:#202c33;padding:12px 15px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0}
+header{background:#202c33;padding:12px 15px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
 header a{color:#00a884;text-decoration:none}
+#inviteBar{background:#111b21;padding:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#inviteBar input{flex:1;min-width:140px;padding:10px;border:none;border-radius:10px;background:#2a3942;color:#fff;outline:none}
+#inviteBar button{border:none;padding:10px 14px;border-radius:10px;background:#00a884;color:#fff;cursor:pointer;font-size:14px}
+#inviteBar button.copy{background:#2a3942}
 #msgs{padding:12px;padding-bottom:130px;display:flex;flex-direction:column;gap:8px}
-.bubble{background:#202c33;padding:8px 12px;border-radius:12px;max-width:85%;white-space:pre-wrap}
+.bubble{background:#202c33;padding:8px 12px;border-radius:12px;max-width:85%;white-space:pre-wrap;word-break:break-word}
 .me{background:#005c4b;align-self:flex-end}
 .bot{background:#1a2b3c;border:1px solid #00a884}
 .small{font-size:11px;color:#8696a0}
@@ -18,10 +22,15 @@ header a{color:#00a884;text-decoration:none}
 .cmd b{display:block}.cmd span{font-size:12px;opacity:.85}
 #form{display:flex;gap:8px}
 #inp{flex:1;padding:12px;border:none;border-radius:20px;background:#2a3942;color:#fff;outline:none;font-size:15px}
-button{border:none;border-radius:50%;width:48px;height:48px;background:#00a884;color:#fff;font-size:20px;cursor:pointer}
+#form button{border:none;border-radius:50%;width:48px;height:48px;background:#00a884;color:#fff;font-size:20px;cursor:pointer}
 </style></head>
 <body>
-<header><div><b>{{ g.name }}</b><div class="small">{{ g.members|length }} عضو</div></div><a href="/dashboard">⬅ رجوع</a></header>
+<header><div><b>{{ g.name }}</b><div class="small">{{ g.members|length }} عضو - {{ g.members|join(', ') }}</div></div><a href="/dashboard">⬅ رجوع</a></header>
+<div id="inviteBar">
+<input id="inviteName" placeholder="اسم الشخص اللي تبي تضيفه">
+<button onclick="inviteUser()">➕ اضافة شخص</button>
+<button class="copy" onclick="copyLink()">🔗 نسخ رابط المجموعة</button>
+</div>
 <div id="msgs"></div><div id="typing"></div>
 <div id="bottom">
 <div id="cmdList"></div>
@@ -30,7 +39,7 @@ button{border:none;border-radius:50%;width:48px;height:48px;background:#00a884;c
 <script>
 const gid="{{ gid }}", me="{{ me }}";
 const commands=[
- {cmd:"/sawi ", desc:"سوي فكرة موقع / تطبيق - مثال: /sawi محل حلويات"},
+ {cmd:"/sawi ", desc:"سوي موقع حقيقي يفتح - مثال: /sawi موقع محل حلويات"},
  {cmd:"/joke", desc:"نكتة عمانية"},
  {cmd:"/مساعدة", desc:"قائمة كل الأوامر (بوت وهمي، بدون Gemini)"},
  {cmd:"! ", desc:"اسأل Gemini أي سؤال - مثال: ! وش عاصمة عمان؟"},
@@ -46,6 +55,19 @@ function renderList(){
   list.style.display='block';
 }
 function pick(c){inp.value=c; inp.focus(); list.style.display='none';}
+async function inviteUser(){
+  let name=document.getElementById('inviteName').value.trim();
+  if(!name){alert('اكتب اسم الشخص أولاً');return;}
+  let r=await fetch(`/api/invite/${gid}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name})});
+  let d=await r.json();
+  if(d.ok){alert('تمت اضافة '+name+' ✅'); document.getElementById('inviteName').value=''; load();}
+  else{alert('الشخص مو موجود، لازم يسجل حساب أولاً بنفس الاسم');}
+}
+function copyLink(){
+  let link = window.location.href;
+  navigator.clipboard.writeText(link);
+  alert('تم نسخ رابط المجموعة! ارسله لأي شخص، بس لازم تضيفه بالاسم أولاً عشان يقدر يدخل');
+}
 inp.addEventListener('input',()=>{sel=0;renderList();});
 inp.addEventListener('keydown',e=>{
   if(list.style.display==='block'){
