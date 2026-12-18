@@ -16,7 +16,7 @@ def call_ai(prompt):
     if not GEMINI_KEY:
         return "⚠️ ما فيه Key في Render. حط GEMINI_API_KEY في Environment"
     try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_KEY}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_KEY}"
         r = requests.post(url, json={
             "contents": [{"parts": [{"text": f"انت بوت العائلة في تطبيق دردشة، تتكلم بالعامية العمانية، مرح، وتساعد العائلة. رد على هذا: {prompt}"}]}]
         }, timeout=25)
