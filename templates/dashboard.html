@@ -5,11 +5,11 @@
 <div class="container">
 {% for gid,g,last,last_user in groups %}
 <a href="/group/{{gid}}" class="group-row">
-<div class="avatar" style="background:{{ ['#00a884','#7f3dff','#ff6b6b','#ff9f43','#2bcbba'][loop.index0 % 5] }}">{{g.name[0]}}</div>
-<div style="flex:1"><b>{{g.name}}</b><br><small style="color:#8696a0">{{last_user}}: {{last[:40]}}</small></div>
-<div style="text-align:left"><small style="color:#00a884">الآن</small><br><span class="badge">●</span></div>
+<div class="avatar">{{g.name[0]}}</div>
+<div style="flex:1"><b>{{g.name}}</b><br><small style="color:#8696a0">{{last_user}}: {{last[:45]}}</small></div>
+<div style="text-align:left"><small style="color:#00a884">الآن</small></div>
 </a>
 {% else %}<p style="text-align:center;opacity:.6">ما عندك محادثات بعد<br>سوي مجموعة تحت 👇</p>{% endfor %}
 <form action="/create_group" method="post" class="create-box"><input name="gname" placeholder="اسم المجموعة الجديدة..." required><button class="btn-green">+ جديد</button></form>
-<p style="text-align:center;opacity:.5;font-size:12px">الاعضاء المسجلين: {{all_users|join('، ')}}</p>
+<p style="text-align:center;opacity:.5;font-size:12px">المسجلين: {{all_users|join('، ')}}</p>
 </div></body></html>
