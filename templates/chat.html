@@ -50,9 +50,9 @@ document.getElementById("msgInput").onkeydown=e=>{
 };
 
 async function invite(){
-  let id=document.getElementById("inviteInput").value;
-  let r=await fetch(`/api/invite/${gid}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
-  let d=await r.json(); alert(d.ok?"تمت الدعوة ✅":"ID غلط"); load();
+  let name=document.getElementById("inviteInput").value;
+  let r=await fetch(`/api/invite/${gid}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name})});
+  let d=await r.json(); alert(d.ok?"تمت اضافة "+name+" ✅":"الاسم مو موجود، تأكد انه مسجل في التطبيق"); load();
 }
 
 // 3. تسجيل صوتي
