@@ -12,15 +12,21 @@ GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 def call_gemini(prompt):
     if not GEMINI_KEY:
         return "⚠️ ما فيه Key في Render"
-    try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={GEMINI_KEY}"
-        r = requests.post(url, json={"contents": [{"parts": [{"text": f"انت بوت العائلة، تتكلم بالعامية العمانية، مرح. رد على هذا: {prompt}"}]}]}, timeout=25)
-        data = r.json()
-        if "error" in data:
-            return f"❌ خطأ: {data['error'].get('message')}"
-        return data["candidates"][0]["content"]["parts"][0]["text"]
-    except Exception as e:
-        return f"❌ خطأ: {e}"
+    # نجرب 3 موديلات، اذا واحد مضغوط نروح للثاني
+    models = ["gemini-3.5-flash-lite", "gemini-2.0-flash", "gemini-2.5-flash-lite"]
+    for model in models:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_KEY}"
+            r = requests.post(url, json={"contents": [{"parts": [{"text": f"انت بوت العائلة، تتكلم بالعامية العمانية، مرح. رد على هذا: {prompt}"}]}]}, timeout=25)
+            data = r.json()
+            if "error" in data:
+                if data['error'].get('code') in [503, 404, 429]:
+                    continue
+                return f"❌ خطأ: {data['error'].get('message')}"
+            return data["candidates"][0]["content"]["parts"][0]["text"]
+        except:
+            continue
+    return "⏳ Google مضغوط الحين، جرب بعد دقيقة وبيضبط"
 
 # ===== البوت الوهمي - ما يكلم Gemini أبدا - بس لـ /مساعدة =====
 def fake_bot_help():
@@ -40,35 +46,23 @@ def fake_bot_help():
 ⚠️ ملاحظة: اذا كتبت كلام عادي بدون / او ! ، البوت ما بيرد."""
 
 def bot_reply(text):
-    # 1. اذا ما بدأ بـ / او ! -> لا ترد أبدا
     if not text.startswith("/") and not text.startswith("!"):
         return None
-
-    # 2. /مساعدة -> بوت وهمي، بدون Gemini
     if text.strip() in ["/مساعدة", "/help", "/مساعده"]:
         return fake_bot_help()
-
-    # 3. /sawi -> Gemini
     if text.startswith("/sawi") or text.startswith("/سوي"):
         topic = text.replace("/sawi","").replace("/سوي","").strip() or "شي حلو"
         ai = call_gemini(f"سوي لي فكرة موقع او تطبيق عن: {topic}، اشرحها باختصار وحماس للعائلة")
         return f"🔥 طلبك: {topic}\n\n{ai}"
-
-    # 4. /joke -> Gemini
     if text.startswith("/joke") or text.startswith("/نكتة"):
         return call_gemini("قول نكتة عمانية مضحكة قصيرة")
-
-    # 5. ! استفسار -> Gemini يرد مباشرة
     if text.startswith("!"):
         q = text[1:].strip()
         if not q:
             return "اكتب سؤالك بعد !\nمثال: ! وش عاصمة عمان؟"
         return call_gemini(q)
-
-    # 6. / غير معروف -> بوت وهمي، بدون Gemini
     if text.startswith("/"):
         return "❓ أمر مو معروف، اكتب /مساعدة عشان تشوف كل الأوامر"
-
     return None
 
 def make_id(n=6):
@@ -139,7 +133,6 @@ def api_send(gid):
     if "msg" in data and data["msg"].strip():
         msg=data["msg"]
         g["messages"].append({"user":me,"text":msg,"time":datetime.now().strftime("%H:%M"),"type":"text"})
-        # البوت يرد فقط اذا الرسالة تبدأ بـ / او !
         if msg.startswith("/") or msg.startswith("!"):
             reply = bot_reply(msg)
             if reply:
