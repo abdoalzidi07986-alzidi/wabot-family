@@ -16,7 +16,7 @@ def call_ai(prompt):
     if not GEMINI_KEY:
         return "⚠️ البوت مو مربوط بعد. حط GEMINI_API_KEY في Render > Environment"
     try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={GEMINI_KEY}"
+        url = url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={GEMINI_KEY}"
         r = requests.post(url, json={
             "contents": [{"parts": [{"text": f"انت بوت العائلة في تطبيق دردشة، تتكلم بالعامية العمانية، مرح، وتساعد العائلة. رد على هذا: {prompt}"}]}]
         }, timeout=25)
@@ -139,3 +139,4 @@ def logout():
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=10000)
+    
