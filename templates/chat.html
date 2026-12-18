@@ -1,0 +1,6 @@
+<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/static/style.css"></head>
+<body class="chat-body"><div class="wa-header chat-header"><a href="/dashboard">←</a><div class="avatar">{{g.name[0]}}</div><div><b>{{g.name}}</b><br><small>{{g.members|join('، ')}}</small></div></div>
+<div class="messages">{% for m in g.messages %}<div class="bubble {% if m.user==me %}mine{% else %}theirs{% endif %}"><b>{{m.user}}</b><br>{{m.text}}<span class="time">{{m.time}} ✓✓</span></div>{% endfor %}</div>
+<form method="post" class="send-bar"><input name="msg" placeholder="اكتب رسالة..." required><button>➤</button></form>
+<form method="post" class="invite-bar"><input name="invite_id" placeholder="دعوة بـ ID مثل #X7K9P2" required><button>دعوة</button></form>
+</body></html>
