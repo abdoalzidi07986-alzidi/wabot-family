@@ -7,62 +7,73 @@ app.secret_key = "family-chat-2026-clean"
 users = {}
 groups = {}
 typing_status = {}
+sites = {}  # هنا بنحفظ المواقع اللي يسويها البوت
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
 
-def call_gemini(prompt):
+def call_gemini(prompt, want_html=False):
     if not GEMINI_KEY:
         return "⚠️ ما فيه Key في Render"
-    # نجرب 3 موديلات، اذا واحد مضغوط نروح للثاني
-    models = ["gemini-3.5-flash-lite", "gemini-2.0-flash", "gemini-2.5-flash-lite"]
+    models = ["gemini-3.5-flash-lite", "gemini-2.0-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash-lite"]
     for model in models:
         try:
+            if want_html:
+                full_prompt = f"سوي موقع HTML كامل في ملف واحد، مع CSS و JavaScript داخل نفس الملف، جميل وعصري وبالعربي و RTL. لا تكتب أي شرح، اكتب كود HTML فقط، بدون ```. الموضوع: {prompt}"
+            else:
+                full_prompt = f"انت بوت العائلة، تتكلم بالعامية العمانية، مرح. رد على هذا: {prompt}"
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_KEY}"
-            r = requests.post(url, json={"contents": [{"parts": [{"text": f"انت بوت العائلة، تتكلم بالعامية العمانية، مرح. رد على هذا: {prompt}"}]}]}, timeout=25)
+            r = requests.post(url, json={"contents": [{"parts": [{"text": full_prompt}]}]}, timeout=30)
             data = r.json()
             if "error" in data:
                 if data['error'].get('code') in [503, 404, 429]:
                     continue
                 return f"❌ خطأ: {data['error'].get('message')}"
-            return data["candidates"][0]["content"]["parts"][0]["text"]
+            text = data["candidates"][0]["content"]["parts"][0]["text"]
+            # نظف الكود اذا Gemini حط ``` 
+            text = text.replace("```html","").replace("```","").strip()
+            return text
         except:
             continue
-    return "⏳ Google مضغوط الحين، جرب بعد دقيقة وبيضبط"
+    return "⏳ Google مضغوط الحين، كل الموديلات مشغولة، جرب بعد دقيقة"
 
-# ===== البوت الوهمي - ما يكلم Gemini أبدا - بس لـ /مساعدة =====
 def fake_bot_help():
-    return """🤖 أوامر البوت - اختر واحد:
+    return """🤖 أوامر البوت:
 
 📂 أوامر بـ / :
-/sawi + شي = اسوي لك فكرة موقع / تطبيق
-مثال: /sawi محل حلويات
+/sawi + شي = اسوي لك موقع حقيقي يفتح!
+مثال: /sawi موقع محل حلويات
 /joke = نكتة عمانية
-/help = هذي القائمة (من بوت وهمي، بدون Gemini)
+/help = هذي القائمة (بوت وهمي)
 
 💬 استفسار بـ ! :
-! + سؤالك = Gemini يرد عليك مباشرة
-مثال: ! وش عاصمة عمان؟
-مثال: ! سوي لي قصة مضحكة
-
-⚠️ ملاحظة: اذا كتبت كلام عادي بدون / او ! ، البوت ما بيرد."""
+! + سؤالك = Gemini يرد عليك
+مثال: ! وش عاصمة عمان؟"""
 
 def bot_reply(text):
     if not text.startswith("/") and not text.startswith("!"):
         return None
     if text.strip() in ["/مساعدة", "/help", "/مساعده"]:
         return fake_bot_help()
+    # /sawi الحين يسوي موقع حقيقي
     if text.startswith("/sawi") or text.startswith("/سوي"):
-        topic = text.replace("/sawi","").replace("/سوي","").strip() or "شي حلو"
-        ai = call_gemini(f"سوي لي فكرة موقع او تطبيق عن: {topic}، اشرحها باختصار وحماس للعائلة")
-        return f"🔥 طلبك: {topic}\n\n{ai}"
+        topic = text.replace("/sawi","").replace("/سوي","").strip() or "موقع جميل"
+        html_code = call_gemini(topic, want_html=True)
+        if html_code.startswith("⏳") or html_code.startswith("❌") or html_code.startswith("⚠️"):
+            return html_code
+        site_id = "".join(random.choices(string.ascii_letters + string.digits, k=8))
+        sites[site_id] = html_code
+        # الرابط الحقيقي لموقعك
+        base = os.environ.get("RENDER_EXTERNAL_URL", "https://wabot-family.onrender.com")
+        link = f"{base}/site/{site_id}"
+        return f"🔥 تم! سويت لك موقع حقيقي عن: {topic}\n\nاضغط هنا عشان تفتحه:\n{link}\n\nاذا ما فتح، انسخ الرابط والصقه في المتصفح"
     if text.startswith("/joke") or text.startswith("/نكتة"):
         return call_gemini("قول نكتة عمانية مضحكة قصيرة")
     if text.startswith("!"):
         q = text[1:].strip()
         if not q:
-            return "اكتب سؤالك بعد !\nمثال: ! وش عاصمة عمان؟"
+            return "اكتب سؤالك بعد !"
         return call_gemini(q)
     if text.startswith("/"):
-        return "❓ أمر مو معروف، اكتب /مساعدة عشان تشوف كل الأوامر"
+        return "❓ أمر مو معروف، اكتب /مساعدة"
     return None
 
 def make_id(n=6):
@@ -73,6 +84,13 @@ def hash_pw(pw):
 @app.route("/")
 def home():
     return redirect("/dashboard") if "user" in session else redirect("/login")
+
+@app.route("/site/<site_id>")
+def show_site(site_id):
+    html = sites.get(site_id)
+    if not html:
+        return "الموقع مو موجود، يمكن السيرفر طفى، اطلب من البوت يسويه مرة ثانية"
+    return html
 
 @app.route("/register", methods=["GET","POST"])
 def register():
@@ -109,7 +127,7 @@ def dashboard():
 def create_group():
     if "user" not in session: return redirect("/login")
     gid = make_id(5).replace("#","G")
-    groups[gid] = {"name": request.form.get("gname"), "owner": session["user"], "members":[session["user"]], "messages":[{"user":"بوت العائلة 🤖","text":"هلا بالعائلة! 🔥 اكتب / عشان تشوف الأوامر، و ! عشان تسأل Gemini. كلام عادي ما ارد عليه.","time":datetime.now().strftime("%H:%M"),"type":"text"}]}
+    groups[gid] = {"name": request.form.get("gname"), "owner": session["user"], "members":[session["user"]], "messages":[{"user":"بوت العائلة 🤖","text":"هلا بالعائلة! 🔥 اكتب /sawi موقع حلويات وبيسوي لك موقع حقيقي يفتح!","time":datetime.now().strftime("%H:%M"),"type":"text"}]}
     return redirect(f"/group/{gid}")
 
 @app.route("/group/<gid>")
